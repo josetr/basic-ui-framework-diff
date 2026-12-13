@@ -1,0 +1,191 @@
+pod Product {
+    string name;
+    int group;
+    string unit;
+    int cents;
+}
+
+pod Row {
+    int id;
+    Product product;
+    int quantity;
+}
+
+component App {
+    mut Product[] products;
+    string[] groups = ["All", "Fruit", "Bakery", "Drinks", "Dairy"];
+    string[] tints = ["white", "#ffdac7", "#ffebae", "#cde6ff", "#dfd7fa"];
+    mut string query = "";
+    mut int category = 0;
+    mut bool review = false;
+    mut int[int] basket;
+    mut int count = 0;
+    mut int total = 0;
+    mut int[] matches;
+    mut Row[] rows;
+    mut int length = 0;
+    mut int first = 0;
+    mut int offset = 0;
+    mut int height = 900;
+    mut int[] generation = [0];
+
+    init {
+        products.push(Product{"Blood orange", 1, "1 kg", 329});
+        products.push(Product{"Sourdough", 2, "500 g", 450});
+        products.push(Product{"Cold brew", 3, "330 ml", 375});
+        products.push(Product{"Greek yogurt", 4, "250 g", 195});
+        products.push(Product{"Pink Lady apple", 1, "1 kg", 285});
+        products.push(Product{"Butter croissant", 2, "1 pc", 210});
+        products.push(Product{"Sparkling water", 3, "1 L", 125});
+        products.push(Product{"Fresh milk", 4, "1 L", 189});
+        products.push(Product{"Blueberries", 1, "125 g", 395});
+        products.push(Product{"Sesame bagel", 2, "1 pc", 185});
+        products.push(Product{"Apple juice", 3, "750 ml", 345});
+        products.push(Product{"Salted butter", 4, "250 g", 399});
+        products.push(Product{"Banana", 1, "1 kg", 175});
+        products.push(Product{"Rye bread", 2, "400 g", 295});
+        products.push(Product{"Iced tea", 3, "330 ml", 275});
+        products.push(Product{"Cheddar", 4, "200 g", 415});
+        products.push(Product{"Strawberries", 1, "250 g", 395});
+        products.push(Product{"Lemon cake", 2, "1 slice", 325});
+        products.push(Product{"Ginger beer", 3, "330 ml", 280});
+        products.push(Product{"Mozzarella", 4, "125 g", 240});
+        filter();
+    }
+
+    def money(int cents) : string {
+        mut string part = (cents % 100).toString();
+        if (part.length() == 1) { part = "0" + part; }
+        return "\$" + (cents / 100).toString() + "." + part;
+    }
+
+    def sku(int id) : string {
+        mut string s = (id + 1).toString();
+        while (s.length() < 6) { s = "0" + s; }
+        return "#" + s;
+    }
+
+    def inGroup(int id) : bool {
+        return category == 0 || products[id % products.size()].group == category;
+    }
+
+    // Only keep one period of matching product IDs and the visible rows.
+    def filter() : void {
+        offset = 0;
+        matches.clear();
+        if (review) {
+            for id in basket { matches.push(id); }
+            matches.sort();
+            length = matches.size();
+        } else {
+            string q = query.trim().toLower();
+            string digits = q.startsWith("#") ? q.subStr(1) : q;
+            mut bool numeric = !digits.isEmpty();
+            for i in 0:digits.length() {
+                if (digits.charAt(i) < 48 || digits.charAt(i) > 57) { numeric = false; }
+            }
+            if (numeric) {
+                int n = digits.toInt();
+                if (n > 0 && inGroup(n - 1)) { matches.push(n - 1); }
+                length = matches.size();
+            } else {
+                for i in 0:products.size() {
+                    if (inGroup(i) && products[i].name.toLower().contains(q)) { matches.push(i); }
+                }
+                length = matches.isEmpty() ? 0 : 10000;
+            }
+        }
+        renderRows();
+    }
+
+    def renderRows() : void {
+        first = offset > 6 ? offset - 6 : 0;
+        int end = offset + height / 76 + 8;
+        rows.clear();
+        for i in first:(end < length ? end : length) {
+            int id = matches[i % matches.size()] + (i / matches.size()) * products.size();
+            int qty = basket.contains(id) ? basket[id] : 0;
+            rows.push(Row{id, products[id % products.size()], qty});
+        }
+    }
+
+    def scrolled(ScrollEvent e) : void {
+        int next = e.top.toInt() / 76;
+        if (next < 0 || next == offset) { return; }
+        offset = next;
+        if (!review && length >= 10000 && offset + 40 >= length) { length += 10000; }
+        renderRows();
+    }
+    def resized(ResizeEvent e) : void { height = e.pixelHeight; renderRows(); }
+    def reset() : void { generation[0]++; filter(); }
+    def search(string value) : void { query = value; reset(); }
+    def selectGroup(int i) : void { category = i; reset(); }
+    def toggle() : void { review = !review; reset(); }
+    def clearBasket() : void { basket.clear(); total = 0; count = 0; reset(); }
+    def change(int id, int delta) : void {
+        int next = (basket.contains(id) ? basket[id] : 0) + delta;
+        if (next < 0) { return; }
+        total += products[id % products.size()].cents * delta;
+        count += delta;
+        if (next == 0) { basket.erase(id); } else { basket[id] = next; }
+        if (review && next == 0) { reset(); } else { renderRows(); }
+    }
+
+    view {
+        <div id="app">
+            <header>
+                <div class="title"><h1>{review ? "Your basket" : "Market"}</h1><span>COI</span></div>
+                <if !review>
+                    <div class="search">
+                        <input aria-label="Search products or SKU" placeholder="Search products or SKU" value={query} oninput={search} />
+                        <button onclick={search("")}>Clear</button>
+                    </div>
+                    <div class="groups">
+                        <for i in 0:groups.size()>
+                            <button aria-pressed={i == category ? "true" : "false"} onclick={selectGroup(i)}>{groups[i]}</button>
+                        </for>
+                    </div>
+                </if>
+            </header>
+            <for token in generation key={token}>
+                <main onscroll={scrolled} onresize={resized}>
+                    <if length == 0>
+                        <p>{review ? "Your basket is empty" : "No products found"}</p>
+                    <else>
+                        <div style={"height:" + (length * 76).toString() + "px"}>
+                            <div style={"transform:translateY(" + (first * 76).toString() + "px)"}>
+                                <for row in rows key={row.id}>
+                                    <article class={row.quantity > 0 ? "selected" : ""} style="height:76px">
+                                        <button class="details" onclick={change(row.id, 1)}>
+                                            <span class="icon" style={"background:" + tints[row.product.group]}>{row.product.name.subStr(0,2).toUpper()}</span>
+                                            <span class="name">{row.product.name}<small>{sku(row.id) + "  ·  " + row.product.unit}</small></span>
+                                            <span class="price">{money(row.product.cents)}</span>
+                                        </button>
+                                        <if row.quantity > 0>
+                                            <button class="minus" aria-label="Remove one" onclick={change(row.id, -1)}>-</button>
+                                            <span>{row.quantity}</span>
+                                        </if>
+                                        <button class="plus" aria-label="Add one" onclick={change(row.id, 1)}>+</button>
+                                    </article>
+                                </for>
+                            </div>
+                        </div>
+                    </else>
+                    </if>
+                </main>
+            </for>
+            <footer>
+                <if review><button class="empty" onclick={clearBasket}>Empty</button></if>
+                <button class="basket" onclick={toggle}>
+                    <span>{review ? "Back to products" : "View basket"} · {count}</span>
+                    <span>{money(total)}</span>
+                </button>
+            </footer>
+        </div>
+    }
+}
+
+app {
+    root = App;
+    title = "Market · Coi";
+}

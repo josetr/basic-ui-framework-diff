@@ -1,4 +1,4 @@
-# Market — one catalog, nine web UIs
+# Market — one catalog, ten web UIs
 
 Compare touch scrolling, typing, filtering and basket updates on the same device. Each implementation runs independently on Cloudflare Workers.
 
@@ -13,6 +13,7 @@ Compare touch scrolling, typing, filtering and basket updates on the same device
 | [Dioxus](https://dioxus-market.vendefy.workers.dev/) | [Rust](dioxus-web/src/main.rs) | Virtualized DOM rows and a native HTML input |
 | [Dioxus Blitz](https://dioxus-blitz-market.vendefy.workers.dev/) | [Rust](dioxus-blitz-web/src/lib.rs) | Blitz canvas via Vello WebGL2, HTML search field on touch devices |
 | [LynxJS](https://lynx-market.vendefy.workers.dev/) | [ReactLynx](lynx-web/src/index.tsx) | Virtualized scroll-view and x-input on Lynx for Web |
+| [Coi](https://coi-market.vendefy.workers.dev/) | [Coi](coi-web/src/App.coi) | Keyed DOM rows, scroll events and a native HTML input |
 
 Each catalog starts with 10,000 rows and grows in batches of 10,000. Twenty sample products repeat with unique SKUs. Try flinging the list, typing “apple”, searching for #000005, adding two units, removing one and reviewing the basket. Reload to clear the basket. All state stays in memory.
 
