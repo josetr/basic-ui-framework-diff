@@ -1,0 +1,82 @@
+import "../static/IBMPlexSans-Regular.ttf";
+export struct Row { id:int, name:string, detail:string, price:string, letters:string, tint:color, qty:int }
+component Label inherits Text {
+    color: #143c34;
+    vertical-alignment: center;
+    font-size: 16px;
+    overflow: elide;
+}
+export component App inherits Window {
+    default-font-family: "IBM Plex Sans";
+    background: #143c34;
+    in property <[Row]> rows;
+    in property <int> length;
+    in property <int> first;
+    in property <string> footer;
+    in property <string> total;
+    property <int> group;
+    property <bool> review;
+    callback update(string, int, bool);
+    callback change(int, bool);
+    callback scroll(float, float);
+    function reset() {
+        list.content-y = 0px;
+        root.update(search.text, group, review);
+    }
+    Label { x:16px; y:0px; height:60px; text:root.review ? "Your basket" : "Market"; color:white; font-size:20px; }
+    Label { x:parent.width - 90px; width:74px; y:0px; height:60px; horizontal-alignment:right;
+        text:root.review ? "Empty" : "SLINT"; color:#d4fa85; font-size:14px;
+        TouchArea { clicked => { if root.review { root.change(-1,false); } } }
+    }
+    Rectangle {
+        visible:!root.review; x:16px; y:60px; width:parent.width - 32px; height:48px; background:white; border-radius:10px;
+        if search.text == "": Label { x:12px; text:"Search products or SKU"; color:#60766f; }
+        search := TextInput { x:12px; width:parent.width - 76px; height:48px; single-line:true;
+            color:#143c34; font-size:16px; vertical-alignment:center;
+            edited => { root.reset(); }
+        }
+        if search.text != "": Label { x:parent.width - 60px; width:60px; text:"Clear";
+            TouchArea { clicked => { search.text = ""; root.reset(); } }
+        }
+    }
+    for g[i] in ["All","Fruit","Bakery","Drinks","Dairy"]: Rectangle {
+        visible:!root.review; x:16px + i * (self.width + 4px); width:(parent.width - 48px)/5; y:120px; height:40px;
+        background:root.group == i ? #d4fa85 : #275248; border-radius:9px;
+        Label { text:g; horizontal-alignment:center; color:root.group == i ? #143c34 : white; font-size:14px; }
+        TouchArea { clicked => { root.group = i; root.reset(); } }
+    }
+    Rectangle {
+        y:root.review ? 64px : 176px; height:parent.height - self.y - 76px; background:white; clip:true;
+        if root.length == 0: Label { text:root.review ? "Your basket is empty" : "No products found"; height:80px; horizontal-alignment:center; }
+        list := Flickable {
+            content-width:self.width; content-height:max(self.height,root.length * 76px);
+            changed content-y => { root.scroll(-self.content-y / 1px,self.height / 1px); }
+            changed height => { root.scroll(-self.content-y / 1px,self.height / 1px); }
+            for row[i] in root.rows: Rectangle {
+                y:(root.first + i)*76px; height:76px; width:list.width;
+                background:row.qty > 0 ? #f1fae8 : white;
+                Rectangle { y:75px; height:1px; background:#e4ebe6; }
+                Rectangle { x:16px; y:17px; width:42px; height:42px; border-radius:10px; background:row.tint;
+                    Label { text:row.letters; horizontal-alignment:center; font-size:14px; }
+                }
+                Label { x:70px; y:6px; height:42px; width:amount.x - 74px; text:row.name; }
+                Label { x:70px; y:36px; height:28px; width:amount.x - 74px; text:row.detail; color:#60766f; font-size:12px; }
+                amount := Label { x:parent.width - (row.qty > 0 ? 200px : 116px); width:48px; horizontal-alignment:right; text:row.price; font-size:15px; }
+                Rectangle { x:parent.width - 60px; y:16px; width:44px; height:44px; border-radius:22px; background:#143c34;
+                    Label { text:"+"; color:#d4fa85; horizontal-alignment:center; font-size:22px; }
+                }
+                TouchArea { clicked => { root.change(row.id,true); } }
+                if row.qty > 0: Label { x:parent.width - 100px; width:40px; horizontal-alignment:center; text:row.qty; }
+                if row.qty > 0: Rectangle { x:parent.width - 144px; y:16px; width:44px; height:44px; border-radius:22px; background:white;
+                    Label { text:"−"; horizontal-alignment:center; font-size:22px; }
+                    TouchArea { clicked => { root.change(row.id,false); } }
+                }
+            }
+        }
+    }
+    Rectangle { x:12px; y:parent.height - 64px; width:parent.width - 24px; height:52px; border-radius:12px; background:#d4fa85;
+        Label { x:16px; text:root.footer; }
+        Label { width:parent.width - 16px; horizontal-alignment:right; text:root.total; }
+        TouchArea { clicked => { root.review = !root.review; root.reset(); } }
+    }
+}
