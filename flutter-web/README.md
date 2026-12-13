@@ -11,3 +11,5 @@ flutter test
 flutter build web --release --wasm --no-web-resources-cdn
 wrangler deploy
 ```
+
+The Worker serves web/_headers with COOP and COEP to enable multithreaded Skwasm on compatible browsers. The accessibility tree is enabled from startup.
