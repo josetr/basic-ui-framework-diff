@@ -1,0 +1,5 @@
+name = "nativeshell-market"
+compatibility_date = "2026-11-16"
+workers_dev = true
+[assets]
+directory = "./dist/nativeshell-web"

@@ -1,0 +1,20 @@
+[package]
+name = "gpui-hello"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "084c9de8a5343bceee6ef5c39368877d31f698d2", default-features = false }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "084c9de8a5343bceee6ef5c39368877d31f698d2", default-features = false }
+wasm-bindgen = "0.2"
+unicode-segmentation = "1"
+web-sys = { version = "0.3", features = ["Document", "Element", "Window"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = "debuginfo"

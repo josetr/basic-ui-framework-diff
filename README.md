@@ -1,0 +1,15 @@
+# Market — one catalog, three web UIs
+
+Compare touch scrolling, typing, filtering and basket updates on the same device. Each implementation runs independently on Cloudflare Workers.
+
+| Demo | Source | List and search |
+| --- | --- | --- |
+| [GPUI](https://gpui-hello-world.vendefy.workers.dev/) | [Rust](gpui-web/src/main.rs) | uniform_list and a custom field adapted from the GPUI example |
+| [Native Shell](https://nativeshell-market.vendefy.workers.dev/) | [TSX](nativeshell-web/App.tsx) | List and Input from NSH |
+| [Flutter](https://flutter-market.vendefy.workers.dev/) | [Dart](flutter-web/lib/main.dart) | ListView.builder and TextField |
+
+Each catalog starts with 10,000 rows and grows in batches of 10,000. Twenty sample products repeat with unique SKUs. Try flinging the list, typing “apple”, searching for #000005, adding two units, removing one and reviewing the basket. Reload to clear the basket. All state stays in memory.
+
+The rAF/s overlay counts browser animation callbacks during interaction and for three seconds afterward. It cannot measure framework paint rate or input latency. Compare on the same device and browser with the same cache state.
+
+See each folder's README for build instructions. To deploy your own copy, choose unique Worker names in each wrangler.toml and run Wrangler from the individual app folder.
