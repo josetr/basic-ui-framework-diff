@@ -1,4 +1,4 @@
-# Market — one catalog, three web UIs
+# Market — one catalog, four web UIs
 
 Compare touch scrolling, typing, filtering and basket updates on the same device. Each implementation runs independently on Cloudflare Workers.
 
@@ -7,6 +7,7 @@ Compare touch scrolling, typing, filtering and basket updates on the same device
 | [GPUI](https://gpui-hello-world.vendefy.workers.dev/) | [Rust](gpui-web/src/main.rs) | uniform_list and a custom field adapted from the GPUI example |
 | [Native Shell](https://nativeshell-market.vendefy.workers.dev/) | [TSX](nativeshell-web/App.tsx) | List and Input from NSH |
 | [Flutter](https://flutter-market.vendefy.workers.dev/) | [Dart](flutter-web/lib/main.dart) | ListView.builder and TextField |
+| [Svelte](https://svelte-market.vendefy.workers.dev/) | [Svelte](svelte-web/src/App.svelte) | Virtualized DOM rows and a native HTML input |
 
 Each catalog starts with 10,000 rows and grows in batches of 10,000. Twenty sample products repeat with unique SKUs. Try flinging the list, typing “apple”, searching for #000005, adding two units, removing one and reviewing the basket. Reload to clear the basket. All state stays in memory.
 
