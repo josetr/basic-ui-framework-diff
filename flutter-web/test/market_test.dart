@@ -6,6 +6,7 @@ void main() {
   testWidgets('filter, add, review and empty a basket', (tester) async {
     app.main();
     await tester.pumpAndSettle();
+    expect(tester.binding.semanticsEnabled, isTrue);
     await tester.enterText(find.byType(TextField), 'apple');
     await tester.pump();
     expect(find.text('Blood orange'), findsNothing);
@@ -17,5 +18,6 @@ void main() {
     await tester.tap(find.text('Empty'));
     await tester.pump();
     expect(find.text('Your basket is empty'), findsOneWidget);
-  });
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, semanticsEnabled: false);
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 const ink = Color(0xff143c34), lime = Color(0xffd4fa85);
@@ -47,6 +48,7 @@ class Market extends StatefulWidget {
 }
 
 class _MarketState extends State<Market> {
+  late final SemanticsHandle _semantics;
   final search = TextEditingController();
   final scroll = ScrollController();
   final cart = <int, int>{};
@@ -55,6 +57,8 @@ class _MarketState extends State<Market> {
   @override
   void initState() {
     super.initState();
+    // Expose the catalog to screen readers without a browser opt-in.
+    _semantics = SemanticsBinding.instance.ensureSemantics();
     scroll.addListener(() {
       if (!review &&
           scroll.position.extentAfter < 3000 &&
@@ -66,6 +70,7 @@ class _MarketState extends State<Market> {
 
   @override
   void dispose() {
+    _semantics.dispose();
     scroll.dispose();
     search.dispose();
     super.dispose();
