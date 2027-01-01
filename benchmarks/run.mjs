@@ -99,9 +99,53 @@ async function measureDemo(result, call, on) {
     if (values.screenshots) await writeFile(join(values.out, `${result.id}-${label}.png`), image);
   };
   await page('Page.enable');
+  await page('Network.enable');
+  await page('Network.setCacheDisabled', { cacheDisabled: true });
   await page('Emulation.setDeviceMetricsOverride', viewport);
   result.browser = await call('Browser.getVersion');
 
+  const requestInfo = new Map();
+  let trackingNetwork = true;
+  const classifyAsset = (url, mime) => {
+    const clean = (url ?? '').split(/[?#]/)[0].toLowerCase();
+    const m = (mime ?? '').toLowerCase();
+    if (clean.endsWith('.wasm') || m.includes('wasm')) return 'wasm';
+    if (clean.endsWith('.js') || clean.endsWith('.mjs') || m.includes('javascript')) return 'js';
+    if (/\.(woff2?|ttf|otf)$/.test(clean) || m.includes('font')) return 'font';
+    if (clean.endsWith('.css') || m.includes('text/css')) return 'css';
+    if (m.includes('text/html')) return 'html';
+    return 'other';
+  };
+  const stopNetworkListeners = [
+    on('Network.responseReceived', ({ requestId, response }) => {
+      if (!trackingNetwork || !response?.url || response.url.startsWith('data:')) return;
+      const entry = requestInfo.get(requestId) ?? { decoded: 0, transfer: 0 };
+      entry.url = response.url;
+      entry.kind = classifyAsset(response.url, response.mimeType);
+      requestInfo.set(requestId, entry);
+    }),
+    on('Network.dataReceived', ({ requestId, dataLength }) => {
+      if (!trackingNetwork) return;
+      const entry = requestInfo.get(requestId) ?? { decoded: 0, transfer: 0, kind: 'other' };
+      entry.decoded += dataLength ?? 0;
+      requestInfo.set(requestId, entry);
+    }),
+    on('Network.loadingFinished', ({ requestId, encodedDataLength }) => {
+      if (!trackingNetwork) return;
+      const entry = requestInfo.get(requestId);
+      if (!entry) return;
+      entry.transfer += encodedDataLength ?? 0;
+      entry.finished = true;
+    }),
+  ];
+  const finishNetworkTracking = async () => {
+    if (!trackingNetwork) return;
+    trackingNetwork = false;
+    for (const stop of stopNetworkListeners) stop();
+    await page('Network.disable').catch(() => {});
+  };
+
+  try {
   const start = performance.now();
   const navigation = await page('Page.navigate', { url: result.url });
   if (navigation.errorText) throw new Error(navigation.errorText);
@@ -172,6 +216,20 @@ async function measureDemo(result, call, on) {
   }
 
   await sleep(1500);
+  await finishNetworkTracking();
+  const byKind = {};
+  let transferBytes = 0;
+  let decodedBytes = 0;
+  let requests = 0;
+  for (const entry of requestInfo.values()) {
+    if (!entry.finished && entry.transfer === 0 && entry.decoded === 0) continue;
+    requests++;
+    transferBytes += entry.transfer;
+    decodedBytes += entry.decoded;
+    const kind = entry.kind ?? 'other';
+    byKind[kind] = (byKind[kind] ?? 0) + entry.transfer;
+  }
+  result.transfer = { requests, transferBytes, decodedBytes, byKind };
   result.visibleIdle = await idleWindows('visible');
   const { targetId: blank } = await call('Target.createTarget', { url: 'about:blank' });
   const other = await attach(blank);
@@ -271,4 +329,7 @@ async function measureDemo(result, call, on) {
     namedControls: controls.filter(node => node.name?.value?.trim()).length,
     searchExposed: controls.some(node => ['textbox', 'searchbox'].includes(node.role?.value)),
   };
+  } finally {
+    await finishNetworkTracking();
+  }
 }

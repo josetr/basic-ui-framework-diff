@@ -51,11 +51,12 @@ for (const renderer of new Set(results.map(result => result.renderer))) {
   group.sort((a, b) => (a.score ?? Infinity) - (b.score ?? Infinity) || a.label.localeCompare(b.label));
 
   console.log(`\n## ${renderer}\n`);
-  console.log('| Rank | Demo | Catalog ready (ms) | Visible idle CPU (ms/min) | Hidden idle CPU (ms/min) | Scroll CPU (ms/burst) | rAF gap p95 (ms) | Gaps >25 ms (%) | Verified bursts |');
-  console.log('|---:|---|---:|---:|---:|---:|---:|---:|---:|');
+  console.log('| Rank | Demo | Transfer (KiB) | Catalog ready (ms) | Visible idle CPU (ms/min) | Hidden idle CPU (ms/min) | Scroll CPU (ms/burst) | rAF gap p95 (ms) | Gaps >25 ms (%) | Verified bursts |');
+  console.log('|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const result of group) {
     const rank = result.score == null ? '—' : eligible.filter(other => other.score < result.score).length + 1;
-    console.log(`| ${rank} | ${result.label} | ${round(result.readyMs)} | ${round(result.visible)} | ${round(result.hidden)} | ${round(result.scrollCpu)} | ${round(result.p95)} | ${round(result.longGaps)} | ${result.verified}/${run.workload.trials} |`);
+    const transferKib = result.transfer?.transferBytes != null ? round(result.transfer.transferBytes / 1024) : '—';
+    console.log(`| ${rank} | ${result.label} | ${transferKib} | ${round(result.readyMs)} | ${round(result.visible)} | ${round(result.hidden)} | ${round(result.scrollCpu)} | ${round(result.p95)} | ${round(result.longGaps)} | ${result.verified}/${run.workload.trials} |`);
   }
 }
 
