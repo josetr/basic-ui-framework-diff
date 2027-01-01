@@ -1,4 +1,4 @@
-# Market — one catalog, twelve web UIs
+# Market — one catalog, thirteen web UIs
 
 Compare touch scrolling, typing, filtering and basket updates on the same device. Each implementation runs independently on Cloudflare Workers.
 
@@ -16,6 +16,7 @@ Compare touch scrolling, typing, filtering and basket updates on the same device
 | [Coi](https://coi-market.vendefy.workers.dev/) | [Coi](coi-web/src/App.coi) | Keyed DOM rows, scroll events and a native HTML input |
 | [egui](https://egui-market.vendefy.workers.dev/) | [Source](egui-web/src/lib.rs) | ScrollArea::show_rows and TextEdit via eframe WebGL |
 | [Slint](https://slint-market.vendefy.workers.dev/) | [Source](slint-web/src/app.slint) | Flickable with virtualized rows and TextInput via FemtoVG |
+| [Haxeon](https://haxeon-market.joao-9f7.workers.dev/) | [Haxeon](haxeon-web/src/Main.hx) | VirtualList.fromSlots and TextInput via NativeKit WebGL2 |
 
 Each catalog starts with 10,000 rows and grows in batches of 10,000. Twenty sample products repeat with unique SKUs. Try flinging the list, typing “apple”, searching for #000005, adding two units, removing one and reviewing the basket. Reload to clear the basket. All state stays in memory.
 
