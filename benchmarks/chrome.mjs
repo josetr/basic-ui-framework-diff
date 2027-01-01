@@ -13,6 +13,7 @@ export async function withChrome(executable, gpuMode, run) {
        '--enable-unsafe-webgpu'];
   const chrome = spawn(executable, [
     '--headless', ...graphics,
+    ...(process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
     '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-extensions', '--remote-debugging-pipe', '--user-data-dir=' + profile,
     'about:blank',

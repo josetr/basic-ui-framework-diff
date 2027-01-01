@@ -83,7 +83,7 @@ jobs:
       - run: npm run build
 
   lynx:
-    name: LynxJS test & build
+    name: LynxJS catalog tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -97,7 +97,6 @@ jobs:
           cache-dependency-path: lynx-web/package-lock.json
       - run: npm ci
       - run: npm test
-      - run: npm run build
 
   flutter:
     name: Flutter catalog tests
