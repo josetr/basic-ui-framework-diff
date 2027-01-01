@@ -1,0 +1,73 @@
+name: Market Benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      demos:
+        description: 'Space-separated demo IDs to run (leave empty for all 13 demos)'
+        required: false
+        default: 'svelte haxeon'
+        type: string
+      idle_ms:
+        description: 'Idle window length in ms (1000-60000)'
+        required: false
+        default: '5000'
+        type: string
+      screenshots:
+        description: 'Save catalog and scroll screenshots as artifacts'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Headless Chrome (SwiftShader)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+      - name: Run Market browser benchmarks
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+          INPUT_DEMOS: ${{ inputs.demos }}
+          INPUT_IDLE_MS: ${{ inputs.idle_ms }}
+          INPUT_SCREENSHOTS: ${{ inputs.screenshots }}
+        run: |
+          args=(--chrome "$CHROME_PATH" --gpu swiftshader --idle-ms "$INPUT_IDLE_MS" --out benchmarks/results/ci)
+          if [[ "$INPUT_SCREENSHOTS" == "true" ]]; then
+            args+=(--screenshots)
+          fi
+          if [[ -n "$INPUT_DEMOS" ]]; then
+            # shellcheck disable=SC2206
+            demos=($INPUT_DEMOS)
+            args+=("${demos[@]}")
+          fi
+          node benchmarks/run.mjs "${args[@]}"
+      - name: Generate report and site JSON
+        if: always() && hashFiles('benchmarks/results/ci/results.json') != ''
+        run: |
+          node benchmarks/report.mjs benchmarks/results/ci/results.json | tee benchmarks/results/ci/report.md >> "$GITHUB_STEP_SUMMARY"
+          node benchmarks/to-site.mjs benchmarks/results/ci/results.json \
+            --label "GitHub Actions ubuntu-latest (SwiftShader)" \
+            --out benchmarks/results/ci/ui-market.json
+      - name: Upload benchmark results
+        if: always() && hashFiles('benchmarks/results/ci/results.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-benchmarks-${{ github.run_id }}
+          path: benchmarks/results/ci
+          retention-days: 30

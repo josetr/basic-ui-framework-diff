@@ -9,8 +9,9 @@ const url = process.argv[2] ?? "http://127.0.0.1:8792/";
 const profile = await mkdtemp(join(tmpdir(), "market-keyboard-"));
 const chrome = spawn(process.env.CHROME ?? "google-chrome", [
     "--headless", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+    ...(process.env.CI ? ["--no-sandbox", "--disable-dev-shm-usage"] : []),
     "--no-first-run", "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"
-], {stdio: "ignore"});
+], {stdio: ["ignore", "ignore", "inherit"]});
 const closed = new Promise((resolve, reject) => {
     chrome.once("exit", resolve);
     chrome.once("error", reject);
@@ -18,7 +19,7 @@ const closed = new Promise((resolve, reject) => {
 let socket;
 
 async function waitFor(check, description) {
-    for (let attempt = 0; attempt < 200; attempt++) {
+    for (let attempt = 0; attempt < 400; attempt++) {
         const result = await check();
         if (result) return result;
         await delay(25);
