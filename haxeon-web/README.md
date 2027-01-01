@@ -2,7 +2,7 @@
 
 [Live demo](https://haxeon-market.joao-9f7.workers.dev/)
 
-`VirtualList.fromSlots` and `TextField` rendered through Haxeon UI / NativeKit on WebAssembly (WebGL2 + browser Canvas 2D text + DOM accessibility bridge). The same Haxeon source also runs natively on Linux.
+`VirtualList.fromSlots` and `TextInput` rendered through Haxeon UI / NativeKit on WebAssembly (WebGL2 + browser Canvas 2D text + DOM accessibility bridge). The same Haxeon source also runs natively on Linux.
 
 ## Building
 
