@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main, market-benchmarks]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate scripts & manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check Node scripts
+        run: |
+          node --check benchmarks/run.mjs benchmarks/report.mjs benchmarks/chrome.mjs benchmarks/to-site.mjs
+          node --check haxeon-web/tests/keyboard.mjs haxeon-web/tests/editing.mjs
+      - name: Validate benchmarks/demos.json and wrangler.toml manifests
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import { readdirSync, readFileSync, existsSync } from 'node:fs';
+
+          const manifest = JSON.parse(readFileSync('benchmarks/demos.json', 'utf8'));
+          assert.ok(Array.isArray(manifest.demos) && manifest.demos.length >= 13, 'Expected at least 13 demos');
+          const seenIds = new Set();
+          for (const demo of manifest.demos) {
+            for (const key of ['id', 'label', 'url', 'renderer']) {
+              assert.ok(typeof demo[key] === 'string' && demo[key].length > 0, `Missing ${key} in ${JSON.stringify(demo)}`);
+            }
+            assert.ok(!seenIds.has(demo.id), `Duplicate demo id: ${demo.id}`);
+            seenIds.add(demo.id);
+            assert.ok(demo.url.startsWith('https://'), `Demo ${demo.id} url must use https://`);
+            assert.ok(['Canvas/GPU', 'DOM'].includes(demo.renderer), `Unexpected renderer for ${demo.id}: ${demo.renderer}`);
+          }
+
+          const workerNames = new Set();
+          for (const entry of readdirSync('.', { withFileTypes: true })) {
+            if (!entry.isDirectory() || !entry.name.endsWith('-web')) continue;
+            const wranglerPath = `${entry.name}/wrangler.toml`;
+            assert.ok(existsSync(wranglerPath), `Missing ${wranglerPath}`);
+            const text = readFileSync(wranglerPath, 'utf8');
+            const match = text.match(/^name\s*=\s*"([^"]+)"/m);
+            assert.ok(match, `Missing worker name in ${wranglerPath}`);
+            assert.ok(!workerNames.has(match[1]), `Duplicate worker name ${match[1]}`);
+            workerNames.add(match[1]);
+          }
+          console.log(`Validated ${manifest.demos.length} demos and ${workerNames.size} wrangler.toml manifests.`);
+          JS
+
+  rust-catalog:
+    name: Shared Rust catalog tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test shared market.rs
+        run: |
+          rustc --edition 2024 --test market.rs -o /tmp/market_test
+          /tmp/market_test
+
+  svelte:
+    name: Svelte test & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: svelte-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: svelte-web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  lynx:
+    name: LynxJS test & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lynx-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: lynx-web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  flutter:
+    name: Flutter catalog tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+
+  haxeon-live:
+    name: Haxeon live keyboard & AX regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      - name: Run keyboard, focus, wake-on-demand, and basket checks
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node haxeon-web/tests/keyboard.mjs https://haxeon-market.joao-9f7.workers.dev/
